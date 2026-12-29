@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex,nofollow"><style>body{margin:0}</style>
+<title>Melbourne</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito+Sans:wght@400;600;700&display=swap">
+</head><body>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+/* required styles */
+
+.leaflet-pane,
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-tile-container,
+.leaflet-pane > svg,
+.leaflet-pane > canvas,
+.leaflet-zoom-box,
+.leaflet-image-layer,
+.leaflet-layer {
+	position: absolute;
+	left: 0;
+	top: 0;
+	}
+.leaflet-container {
+	overflow: hidden;
+	}
+.leaflet-tile,
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	-webkit-user-select: none;
+	   -moz-user-select: none;
+	        user-select: none;
+	  -webkit-user-drag: none;
+	}
+/* Prevents IE11 from highlighting tiles in blue */
+.leaflet-tile::selection {
+	background: transparent;
+}
+/* Safari renders non-retina tile on retina better with this, but Chrome is worse */
+.leaflet-safari .leaflet-tile {
+	image-rendering: -webkit-optimize-contrast;
+	}
+/* hack that prevents hw layers "stretching" when loading new tiles */
+.leaflet-safari .leaflet-tile-container {
+	width: 1600px;
+	height: 1600px;
+	-webkit-transform-origin: 0 0;
+	}
+.leaflet-marker-icon,
+.leaflet-marker-shadow {
+	display: block;
+	}
+/* .leaflet-container svg: reset svg max-width decleration shipped in Joomla! (joomla.org) 3.x */
+/* .leaflet-container img: map is broken in FF if you have max-width: 100% on tiles */
+.leaflet-container .leaflet-overlay-pane svg {
+	max-width: none !important;
+	max-height: none !important;
+	}
+.leaflet-container .leaflet-marker-pane img,
+.leaflet-container .leaflet-shadow-pane img,
+.leaflet-container .leaflet-tile-pane img,
+.leaflet-container img.leaflet-image-layer,
+.leaflet-container .leaflet-tile {
+	max-width: none !important;
+	max-height: none !important;
+	width: auto;
+	padding: 0;
+	}
+
+.leaflet-container img.leaflet-tile {
+	/* See: https://bugs.chromium.org/p/chromium/issues/detail?id=600120 */
+	mix-blend-mode: plus-lighter;
+}
+
+.leaflet-container.leaflet-touch-zoom {
+	-ms-touch-action: pan-x pan-y;
+	touch-action: pan-x pan-y;
+	}
+.leaflet-container.leaflet-touch-drag {
+	-ms-touch-action: pinch-zoom;
+	/* Fallback for FF which doesn't support pinch-zoom */
+	touch-action: none;
+	touch-action: pinch-zoom;
+}
+.leaflet-container.leaflet-touch-drag.leaflet-touch-zoom {
+	-ms-touch-action: none;
+	touch-action: none;
+}
+.leaflet-container {
+	-webkit-tap-highlight-color: transparent;
+}
+.leaflet-container a {
+	-webkit-tap-highlight-color: rgba(51, 181, 229, 0.4);
+}
+.leaflet-tile {
+	filter: inherit;
+	visibility: hidden;
+	}
+.leaflet-tile-loaded {
+	visibility: inherit;
+	}
+.leaflet-zoom-box {
+	width: 0;
+	height: 0;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	z-index: 800;
+	}
+/* workaround for https://bugzilla.mozilla.org/show_bug.cgi?id=888319 */
+.leaflet-overlay-pane svg {
+	-moz-user-select: none;
+	}
+
+.leaflet-pane         { z-index: 400; }
+
+.leaflet-tile-pane    { z-index: 200; }
+.leaflet-overlay-pane { z-index: 400; }
+.leaflet-shadow-pane  { z-index: 500; }
+.leaflet-marker-pane  { z-index: 600; }
+.leaflet-tooltip-pane   { z-index: 650; }
+.leaflet-popup-pane   { z-index: 700; }
+
+.leaflet-map-pane canvas { z-index: 100; }
+.leaflet-map-pane svg    { z-index: 200; }
+
+.leaflet-vml-shape {
+	width: 1px;
+	height: 1px;
+	}
+.lvml {
+	behavior: url(#default#VML);
+	display: inline-block;
+	position: absolute;
+	}
+
+
+/* control positioning */
+
+.leaflet-control {
+	position: relative;
+	z-index: 800;
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+.leaflet-top,
+.leaflet-bottom {
+	position: absolute;
+	z-index: 1000;
+	pointer-events: none;
+	}
+.leaflet-top {
+	top: 0;
+	}
+.leaflet-right {
+	right: 0;
+	}
+.leaflet-bottom {
+	bottom: 0;
+	}
+.leaflet-left {
+	left: 0;
+	}
+.leaflet-control {
+	float: left;
+	clear: both;
+	}
+.leaflet-right .leaflet-control {
+	float: right;
+	}
+.leaflet-top .leaflet-control {
+	margin-top: 10px;
+	}
+.leaflet-bottom .leaflet-control {
+	margin-bottom: 10px;
+	}
+.leaflet-left .leaflet-control {
+	margin-left: 10px;
+	}
+.leaflet-right .leaflet-control {
+	margin-right: 10px;
+	}
+
+
+/* zoom and fade animations */
+
+.leaflet-fade-anim .leaflet-popup {
+	opacity: 0;
+	-webkit-transition: opacity 0.2s linear;
+	   -moz-transition: opacity 0.2s linear;
+	        transition: opacity 0.2s linear;
+	}
+.leaflet-fade-anim .leaflet-map-pane .leaflet-popup {
+	opacity: 1;
+	}
+.leaflet-zoom-animated {
+	-webkit-transform-origin: 0 0;
+	    -ms-transform-origin: 0 0;
+	        transform-origin: 0 0;
+	}
+svg.leaflet-zoom-animated {
+	will-change: transform;
+}
+
+.leaflet-zoom-anim .leaflet-zoom-animated {
+	-webkit-transition: -webkit-transform 0.25s cubic-bezier(0,0,0.25,1);
+	   -moz-transition:    -moz-transform 0.25s cubic-bezier(0,0,0.25,1);
+	        transition:         transform 0.25s cubic-bezier(0,0,0.25,1);
+	}
+.leaflet-zoom-anim .leaflet-tile,
+.leaflet-pan-anim .leaflet-tile {
+	-webkit-transition: none;
+	   -moz-transition: none;
+	        transition: none;
+	}
+
+.leaflet-zoom-anim .leaflet-zoom-hide {
+	visibility: hidden;
+	}
+
+
+/* cursors */
+
+.leaflet-interactive {
+	cursor: pointer;
+	}
+.leaflet-grab {
+	cursor: -webkit-grab;
+	cursor:    -moz-grab;
+	cursor:         grab;
+	}
+.leaflet-crosshair,
+.leaflet-crosshair .leaflet-interactive {
+	cursor: crosshair;
+	}
+.leaflet-popup-pane,
+.leaflet-control {
+	cursor: auto;
+	}
+.leaflet-dragging .leaflet-grab,
+.leaflet-dragging .leaflet-grab .leaflet-interactive,
+.leaflet-dragging .leaflet-marker-draggable {
+	cursor: move;
+	cursor: -webkit-grabbing;
+	cursor:    -moz-grabbing;
+	cursor:         grabbing;
+	}
+
+/* marker & overlays interactivity */
+.leaflet-marker-icon,
+.leaflet-marker-shadow,
+.leaflet-image-layer,
+.leaflet-pane > svg path,
+.leaflet-tile-container {
+	pointer-events: none;
+	}
+
+.leaflet-marker-icon.leaflet-interactive,
+.leaflet-image-layer.leaflet-interactive,
+.leaflet-pane > svg path.leaflet-interactive,
+svg.leaflet-image-layer.leaflet-interactive path {
+	pointer-events: visiblePainted; /* IE 9-10 doesn't have auto */
+	pointer-events: auto;
+	}
+
+/* visual tweaks */
+
+.leaflet-container {
+	background: #ddd;
+	outline-offset: 1px;
+	}
+.leaflet-container a {
+	color: #0078A8;
+	}
+.leaflet-zoom-box {
+	border: 2px dotted #38f;
+	background: rgba(255,255,255,0.5);
+	}
+
+
+/* general typography */
+.leaflet-container {
+	font-family: "Helvetica Neue", Arial, Helvetica, sans-serif;
+	font-size: 12px;
+	font-size: 0.75rem;
+	line-height: 1.5;
+	}
+
+
+/* general toolbar styles */
+
+.leaflet-bar {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.65);
+	border-radius: 4px;
+	}
+.leaflet-bar a {
+	background-color: #fff;
+	border-bottom: 1px solid #ccc;
+	width: 26px;
+	height: 26px;
+	line-height: 26px;
+	display: block;
+	text-align: center;
+	text-decoration: none;
+	color: black;
+	}
+.leaflet-bar a,
+.leaflet-control-layers-toggle {
+	background-position: 50% 50%;
+	background-repeat: no-repeat;
+	display: block;
+	}
+.leaflet-bar a:hover,
+.leaflet-bar a:focus {
+	background-color: #f4f4f4;
+	}
+.leaflet-bar a:first-child {
+	border-top-left-radius: 4px;
+	border-top-right-radius: 4px;
+	}
+.leaflet-bar a:last-child {
+	border-bottom-left-radius: 4px;
+	border-bottom-right-radius: 4px;
+	border-bottom: none;
+	}
+.leaflet-bar a.leaflet-disabled {
+	cursor: default;
+	background-color: #f4f4f4;
+	color: #bbb;
+	}
+
+.leaflet-touch .leaflet-bar a {
+	width: 30px;
+	height: 30px;
+	line-height: 30px;
+	}
+.leaflet-touch .leaflet-bar a:first-child {
+	border-top-left-radius: 2px;
+	border-top-right-radius: 2px;
+	}
+.leaflet-touch .leaflet-bar a:last-child {
+	border-bottom-left-radius: 2px;
+	border-bottom-right-radius: 2px;
+	}
+
+/* zoom control */
+
+.leaflet-control-zoom-in,
+.leaflet-control-zoom-out {
+	font: bold 18px 'Lucida Console', Monaco, monospace;
+	text-indent: 1px;
+	}
+
+.leaflet-touch .leaflet-control-zoom-in, .leaflet-touch .leaflet-control-zoom-out  {
+	font-size: 22px;
+	}
+
+
+/* layers control */
+
+.leaflet-control-layers {
+	box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+	background: #fff;
+	border-radius: 5px;
+	}
+.leaflet-control-layers-toggle {
+	background-image: url(images/layers.png);
+	width: 36px;
+	height: 36px;
+	}
+.leaflet-retina .leaflet-control-layers-toggle {
+	background-image: url(images/layers-2x.png);
+	background-size: 26px 26px;
+	}
+.leaflet-touch .leaflet-control-layers-toggle {
+	width: 44px;
+	height: 44px;
+	}
+.leaflet-control-layers .leaflet-control-layers-list,
+.leaflet-control-layers-expanded .leaflet-control-layers-toggle {
+	display: none;
+	}
+.leaflet-control-layers-expanded .leaflet-control-layers-list {
+	display: block;
+	position: relative;
+	}
+.leaflet-control-layers-expanded {
+	padding: 6px 10px 6px 6px;
+	color: #333;
+	background: #fff;
+	}
+.leaflet-control-layers-scrollbar {
+	overflow-y: scroll;
+	overflow-x: hidden;
+	padding-right: 5px;
+	}
+.leaflet-control-layers-selector {
+	margin-top: 2px;
+	position: relative;
+	top: 1px;
+	}
+.leaflet-control-layers label {
+	display: block;
+	font-size: 13px;
+	font-size: 1.08333em;
+	}
+.leaflet-control-layers-separator {
+	height: 0;
+	border-top: 1px solid #ddd;
+	margin: 5px -10px 5px -6px;
+	}
+
+/* Default icon URLs */
+.leaflet-default-icon-path { /* used only in path-guessing heuristic, see L.Icon.Default */
+	background-image: url(images/marker-icon.png);
+	}
+
+
+/* attribution and scale controls */
+
+.leaflet-container .leaflet-control-attribution {
+	background: #fff;
+	background: rgba(255, 255, 255, 0.8);
+	margin: 0;
+	}
+.leaflet-control-attribution,
+.leaflet-control-scale-line {
+	padding: 0 5px;
+	color: #333;
+	line-height: 1.4;
+	}
+.leaflet-control-attribution a {
+	text-decoration: none;
+	}
+.leaflet-control-attribution a:hover,
+.leaflet-control-attribution a:focus {
+	text-decoration: underline;
+	}
+.leaflet-attribution-flag {
+	display: inline !important;
+	vertical-align: baseline !important;
+	width: 1em;
+	height: 0.6669em;
+	}
+.leaflet-left .leaflet-control-scale {
+	margin-left: 5px;
+	}
+.leaflet-bottom .leaflet-control-scale {
+	margin-bottom: 5px;
+	}
+.leaflet-control-scale-line {
+	border: 2px solid #777;
+	border-top: none;
+	line-height: 1.1;
+	padding: 2px 5px 1px;
+	white-space: nowrap;
+	-moz-box-sizing: border-box;
+	     box-sizing: border-box;
+	background: rgba(255, 255, 255, 0.8);
+	text-shadow: 1px 1px #fff;
+	}
+.leaflet-control-scale-line:not(:first-child) {
+	border-top: 2px solid #777;
+	border-bottom: none;
+	margin-top: -2px;
+	}
+.leaflet-control-scale-line:not(:first-child):not(:last-child) {
+	border-bottom: 2px solid #777;
+	}
+
+.leaflet-touch .leaflet-control-attribution,
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	box-shadow: none;
+	}
+.leaflet-touch .leaflet-control-layers,
+.leaflet-touch .leaflet-bar {
+	border: 2px solid rgba(0,0,0,0.2);
+	background-clip: padding-box;
+	}
+
+
+/* popup */
+
+.leaflet-popup {
+	position: absolute;
+	text-align: center;
+	margin-bottom: 20px;
+	}
+.leaflet-popup-content-wrapper {
+	padding: 1px;
+	text-align: left;
+	border-radius: 12px;
+	}
+.leaflet-popup-content {
+	margin: 13px 24px 13px 20px;
+	line-height: 1.3;
+	font-size: 13px;
+	font-size: 1.08333em;
+	min-height: 1px;
+	}
+.leaflet-popup-content p {
+	margin: 17px 0;
+	margin: 1.3em 0;
+	}
+.leaflet-popup-tip-container {
+	width: 40px;
+	height: 20px;
+	position: absolute;
+	left: 50%;
+	margin-top: -1px;
+	margin-left: -20px;
+	overflow: hidden;
+	pointer-events: none;
+	}
+.leaflet-popup-tip {
+	width: 17px;
+	height: 17px;
+	padding: 1px;
+
+	margin: -10px auto 0;
+	pointer-events: auto;
+
+	-webkit-transform: rotate(45deg);
+	   -moz-transform: rotate(45deg);
+	    -ms-transform: rotate(45deg);
+	        transform: rotate(45deg);
+	}
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+	background: white;
+	color: #333;
+	box-shadow: 0 3px 14px rgba(0,0,0,0.4);
+	}
+.leaflet-container a.leaflet-popup-close-button {
+	position: absolute;
+	top: 0;
+	right: 0;
+	border: none;
+	text-align: center;
+	width: 24px;
+	height: 24px;
+	font: 16px/24px Tahoma, Verdana, sans-serif;
+	color: #757575;
+	text-decoration: none;
+	background: transparent;
+	}
+.leaflet-container a.leaflet-popup-close-button:hover,
+.leaflet-container a.leaflet-popup-close-button:focus {
+	color: #585858;
+	}
+.leaflet-popup-scrolled {
+	overflow: auto;
+	}
+
+.leaflet-oldie .leaflet-popup-content-wrapper {
+	-ms-zoom: 1;
+	}
+.leaflet-oldie .leaflet-popup-tip {
+	width: 24px;
+	margin: 0 auto;
+
+	-ms-filter: "progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678)";
+	filter: progid:DXImageTransform.Microsoft.Matrix(M11=0.70710678, M12=0.70710678, M21=-0.70710678, M22=0.70710678);
+	}
+
+.leaflet-oldie .leaflet-control-zoom,
+.leaflet-oldie .leaflet-control-layers,
+.leaflet-oldie .leaflet-popup-content-wrapper,
+.leaflet-oldie .leaflet-popup-tip {
+	border: 1px solid #999;
+	}
+
+
+/* div icon */
+
+.leaflet-div-icon {
+	background: #fff;
+	border: 1px solid #666;
+	}
+
+
+/* Tooltip */
+/* Base styles for the element that has a tooltip */
+.leaflet-tooltip {
+	position: absolute;
+	padding: 6px;
+	background-color: #fff;
+	border: 1px solid #fff;
+	border-radius: 3px;
+	color: #222;
+	white-space: nowrap;
+	-webkit-user-select: none;
+	-moz-user-select: none;
+	-ms-user-select: none;
+	user-select: none;
+	pointer-events: none;
+	box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+	}
+.leaflet-tooltip.leaflet-interactive {
+	cursor: pointer;
+	pointer-events: auto;
+	}
+.leaflet-tooltip-top:before,
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	position: absolute;
+	pointer-events: none;
+	border: 6px solid transparent;
+	background: transparent;
+	content: "";
+	}
+
+/* Directions */
+
+.leaflet-tooltip-bottom {
+	margin-top: 6px;
+}
+.leaflet-tooltip-top {
+	margin-top: -6px;
+}
+.leaflet-tooltip-bottom:before,
+.leaflet-tooltip-top:before {
+	left: 50%;
+	margin-left: -6px;
+	}
+.leaflet-tooltip-top:before {
+	bottom: 0;
+	margin-bottom: -12px;
+	border-top-color: #fff;
+	}
+.leaflet-tooltip-bottom:before {
+	top: 0;
+	margin-top: -12px;
+	margin-left: -6px;
+	border-bottom-color: #fff;
+	}
+.leaflet-tooltip-left {
+	margin-left: -6px;
+}
+.leaflet-tooltip-right {
+	margin-left: 6px;
+}
+.leaflet-tooltip-left:before,
+.leaflet-tooltip-right:before {
+	top: 50%;
+	margin-top: -6px;
+	}
+.leaflet-tooltip-left:before {
+	right: 0;
+	margin-right: -12px;
+	border-left-color: #fff;
+	}
+.leaflet-tooltip-right:before {
+	left: 0;
+	margin-left: -12px;
+	border-right-color: #fff;
+	}
+
+/* Printing */
+
+@media print {
+	/* Prevent printers from removing background-images of controls. */
+	.leaflet-control {
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		}
+	}
+
+/* Layout: Mexico-map style. One zoomable street map with emoji pins, view buttons, then tap-to-find cards. Single light look to match the map tiles. */
+:root{--home:#e8632b;--eat:#9b4dca;--see:#2f8f4e;--fam:#d99a00;--city:#2f6fd6;--r11:#00a19a;--r109:#e0367a;--drive:#5f6f74;
+ --ink:#23302f;--sub:#5d6b6a;--paper:#ffffff;--bg:#eef6f2;--display:"Fredoka","Trebuchet MS",system-ui,sans-serif;--body:"Nunito Sans",system-ui,-apple-system,"Segoe UI",sans-serif;color-scheme:light}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+.wrap{max-width:900px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 28px}
+h1{font-family:var(--display);font-weight:700;font-size:34px;margin:0;line-height:1.1}
+.sub{color:var(--sub);font-size:14px;margin-top:4px}
+h2{font-family:var(--display);font-weight:600;font-size:20px;margin:20px 0 8px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 8px}
+.tab{font-family:var(--display);border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:20px;padding:6px 13px;font-size:14px;font-weight:600;cursor:pointer}
+.tab.on{background:var(--ink);color:var(--paper)}
+.tab:focus-visible,.card:focus-visible{outline:3px solid var(--city);outline-offset:2px}
+#map{height:520px;border-radius:16px;box-shadow:0 2px 12px rgba(0,0,0,.15);background:#dfe9e4}
+@media(max-width:600px){#map{height:440px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--sub);margin-top:8px}
+.legend b{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:4px}
+.pin{display:flex;align-items:center;gap:3px;background:var(--paper);border:3px solid var(--c);border-radius:16px;padding:1px 8px 1px 3px;box-shadow:0 1px 4px rgba(0,0,0,.35);font-family:var(--display);font-weight:600;font-size:13px;white-space:nowrap;color:var(--ink);width:max-content}
+.pin span{font-size:17px;line-height:1.2} .pin i{font-style:normal}
+.far .pin .nm,.far .tag.tr{display:none} .far .pin{padding:1px 3px;gap:0}
+.tag{font-family:var(--display);font-weight:700;font-size:12px;color:#fff;background:var(--c);border:2px solid #fff;border-radius:12px;padding:1px 8px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3);width:max-content}
+.tag.drive{background:#fff;color:var(--ink);border:2px dashed var(--drive)}
+.leaflet-popup-content{font-family:var(--body);font-size:14px;line-height:1.4;color:var(--ink);margin:12px 14px}
+.leaflet-popup-content b{font-family:var(--display);font-size:15px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px}
+.card{background:var(--paper);border-radius:12px;box-shadow:0 1px 4px rgba(0,0,0,.08);border-left:5px solid var(--c);cursor:pointer;padding:12px;min-width:0}
+.card.on{box-shadow:0 0 0 3px var(--c)}
+.name{font-family:var(--display);font-weight:600;font-size:17px}
+.when{font-family:var(--display);font-weight:600;font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--c);margin-top:2px}
+.meta{font-size:14px;margin-top:4px;color:var(--sub)}
+.btn{display:inline-block;margin-top:8px;background:var(--ink);color:var(--paper);text-decoration:none;padding:6px 11px;border-radius:8px;font-size:13px}
+footer{font-size:12px;color:var(--sub);margin-top:22px}
+</style>
+
+<div class="wrap">
+  <h1>🦘 Melbourne</h1>
+  <div class="sub">Summer, 31 Dec 2026 to 15 Feb 2027. Tap a pin or a card. Times are rough estimates.</div>
+  <div class="tabs">
+    <button class="tab on" data-v="all">Everything</button>
+    <button class="tab" data-v="city">City and trams</button>
+    <button class="tab" data-v="east">Kilsyth and the hills</button>
+  </div>
+  <div id="map"></div>
+  <div class="legend">
+    <span><b style="background:var(--r11)"></b>Tram 11</span>
+    <span><b style="background:var(--r109)"></b>Tram 109</span>
+    <span><b style="background:repeating-linear-gradient(90deg,var(--drive) 0 6px,transparent 6px 10px)"></b>Drive</span>
+    <span>Trams are free in the city centre. Outside it, tap on with a myki (travel card).</span>
+  </div>
+  <div id="cards"></div>
+  <footer>Map tiles © Esri. Tram lines © OpenStreetMap contributors. Made 29 Dec 2026. Pins show the street or suburb, not the house. Check the PTV app (Melbourne transport) on the day.</footer>
+</div>
+
+<script>
+const A={home:{n:"🏡 Our house sits",c:"#e8632b"},eat:{n:"🍝 Eat and shop",c:"#9b4dca"},see:{n:"🌿 See and do",c:"#2f8f4e"},fam:{n:"👴🏼👵🏼 Family",c:"#d99a00"}};
+const P=[
+ {k:"ncote",a:"home",e:"🏡",n:"Northcote",ll:[-37.7646,144.9944],when:"31 Dec to 2 Jan, and 11 to about 12 Jan",go:"🚋 Tram 11 to the city, about 25 min",note:"High St cafes and bars are about a 6 min walk.",q:"Beaconsfield Parade Northcote VIC"},
+ {k:"port",a:"home",e:"🏡",n:"Port Melbourne",ll:[-37.8382,144.9292],when:"2 to 11 Jan",go:"🚋 Tram 109 to the city, about 15 min",note:"🏖️ About 9 min walk to the beach (Beacon Cove, by Station Pier). Bay St shops and cafes are close by.",q:"Beacon Cove Port Melbourne VIC"},
+ {k:"kil",a:"home",url:"https://ronsbnb.com/",urlN:"Ron's BnB website",e:"🏡",n:"Kilsyth",ll:[-37.7942,145.3055],when:"About 12 Jan to 15 Feb (planned)",go:"🚗 Dandenong Ranges about 20 min drive",note:"James' parents are 10 min away.",q:"Kilsyth VIC"},
+ {k:"high",a:"eat",e:"🍝",n:"High St, Northcote",ll:[-37.7700,144.9988],when:"Any night",go:"🚶 About 6 min walk from Northcote",note:"Cafes, bars and restaurants all along the street.",q:"High Street Northcote VIC"},
+ {k:"bay",a:"eat",e:"🛍️",n:"Bay St, Port Melbourne",ll:[-37.8392,144.9428],when:"Any day",go:"🚶 A short walk from Port Melbourne",note:"Shops, cafes and pubs, down to the beach.",q:"Bay Street Port Melbourne VIC"},
+ {k:"city",a:"see",e:"🏙️",n:"City centre",ll:[-37.8183,144.9671],when:"Any day",go:"🚋 Tram 11 or 109",note:"Flinders St Station, laneways and the river. Trams are free in the city centre.",q:"Flinders Street Station Melbourne"},
+ {k:"rbg",a:"see",e:"🌿",n:"Royal Botanic Gardens",ll:[-37.8300,144.9790],when:"Moonlight Cinema, summer nights",go:"🚶 About 15 min walk from Flinders St Station",note:"Big, free gardens. Moonlight Cinema (outdoor movies on the lawn) runs here 2 Dec to 11 Apr. Enter at the Domain Rd Gate, Birdwood Ave.",q:"Moonlight Cinema Royal Botanic Gardens Melbourne"},
+ {k:"dand",a:"see",e:"⛰️",n:"Dandenong Ranges",ll:[-37.8337,145.3537],when:"From Kilsyth",go:"🚗 About 20 min drive from Kilsyth",note:"Forest, hill villages and the SkyHigh lookout over Melbourne.",q:"SkyHigh Mount Dandenong"},
+ {k:"air",a:"see",noCard:true,e:"✈️",n:"Melbourne Airport",ll:[-37.6690,144.8410],when:"Brooke lands Thu 31 Dec, 9:30 am",go:"",note:"Terminal 2 (international).",q:"Melbourne Airport Terminal 2"},
+ {k:"par",a:"fam",e:"👴🏼👵🏼",n:"James' parents",ll:[-37.8514,145.3027],when:"The Basin",go:"🚗 About 10 min drive from Kilsyth, about 45 min from Northcote",note:"At the foot of the Dandenong Ranges.",q:"The Basin VIC"}
+];
+const T={"11":[[-37.76434,144.99234],[-37.7644,144.99233],[-37.76521,144.99217],[-37.76537,144.99214],[-37.76588,144.99203],[-37.76605,144.992],[-37.76662,144.99189],[-37.76736,144.99174],[-37.76802,144.9916],[-37.76818,144.99157],[-37.76832,144.99153],[-37.76837,144.99152],[-37.76843,144.9915],[-37.76845,144.99149],[-37.76854,144.99147],[-37.76863,144.99143],[-37.76871,144.9914],[-37.76879,144.99136],[-37.76886,144.99133],[-37.76899,144.99128],[-37.76909,144.99123],[-37.76919,144.99119],[-37.76929,144.99116],[-37.76951,144.99109],[-37.76968,144.99106],[-37.77058,144.99088],[-37.77142,144.99071],[-37.77148,144.99069],[-37.77207,144.99058],[-37.77367,144.99026],[-37.77374,144.99025],[-37.77414,144.99016],[-37.77449,144.99009],[-37.77459,144.99007],[-37.77496,144.98999],[-37.77501,144.98998],[-37.77559,144.98986],[-37.77585,144.98983],[-37.77588,144.98983],[-37.77599,144.98981],[-37.77613,144.98978],[-37.77625,144.98974],[-37.77632,144.98972],[-37.7764,144.9897],[-37.77645,144.98969],[-37.77649,144.98967],[-37.77652,144.98966],[-37.77654,144.98966],[-37.77657,144.98964],[-37.77659,144.98963],[-37.77663,144.9896],[-37.77669,144.98956],[-37.77675,144.98951],[-37.77697,144.98931],[-37.77705,144.98924],[-37.77731,144.98902],[-37.77736,144.98898],[-37.77782,144.98857],[-37.77792,144.98849],[-37.778,144.98842],[-37.77906,144.98751],[-37.77986,144.98682],[-37.77991,144.98678],[-37.78,144.9867],[-37.78006,144.98664],[-37.78051,144.98626],[-37.78085,144.98597],[-37.78104,144.98581],[-37.78117,144.98569],[-37.78155,144.98536],[-37.78161,144.98531],[-37.78163,144.9853],[-37.78163,144.9853],[-37.78164,144.98529],[-37.7817,144.98524],[-37.78171,144.98523],[-37.78199,144.98499],[-37.78221,144.9848],[-37.7832,144.98395],[-37.78323,144.98392],[-37.78331,144.98385],[-37.78338,144.98379],[-37.78436,144.98295],[-37.78496,144.98244],[-37.78537,144.98209],[-37.78542,144.98204],[-37.78543,144.98203],[-37.78563,144.98185],[-37.7857,144.9818],[-37.78579,144.98172],[-37.78652,144.98109],[-37.78674,144.98091],[-37.78695,144.98072],[-37.78704,144.98065],[-37.78709,144.98061],[-37.78713,144.98058],[-37.78719,144.98054],[-37.78726,144.9805],[-37.78734,144.98046],[-37.7874,144.98043],[-37.78744,144.98041],[-37.78759,144.98035],[-37.78766,144.98032],[-37.78773,144.9803],[-37.7878,144.98028],[-37.78788,144.98026],[-37.78816,144.98022],[-37.78824,144.9802],[-37.78838,144.98018],[-37.78851,144.98016],[-37.78965,144.97996],[-37.78973,144.97995],[-37.7898,144.97994],[-37.79053,144.97982],[-37.79056,144.97981],[-37.79062,144.9798],[-37.79071,144.97978],[-37.79079,144.97977],[-37.79162,144.97963],[-37.79281,144.97943],[-37.79299,144.9794],[-37.79303,144.97939],[-37.79313,144.97937],[-37.79345,144.97932],[-37.79354,144.9793],[-37.79409,144.97921],[-37.79415,144.9792],[-37.79468,144.97911],[-37.79471,144.9791],[-37.79478,144.97909],[-37.79532,144.979],[-37.79536,144.97899],[-37.7955,144.97897],[-37.79556,144.97896],[-37.79595,144.9789],[-37.79667,144.97877],[-37.79674,144.97876],[-37.79682,144.97875],[-37.7975,144.97863],[-37.79754,144.97862],[-37.79758,144.97862],[-37.79822,144.97851],[-37.79826,144.9785],[-37.79834,144.97849],[-37.79842,144.97848],[-37.799,144.97838],[-37.79905,144.97837],[-37.79911,144.97836],[-37.79981,144.97824],[-37.79985,144.97823],[-37.80033,144.97815],[-37.80054,144.97812],[-37.80062,144.9781],[-37.80154,144.97794],[-37.80156,144.97794],[-37.80164,144.97792],[-37.80166,144.97792],[-37.80227,144.97782],[-37.80233,144.9778],[-37.8024,144.9778],[-37.80271,144.97774],[-37.80278,144.97773],[-37.80409,144.97751],[-37.80427,144.97748],[-37.80432,144.97747],[-37.80539,144.97729],[-37.8056,144.97726],[-37.80566,144.97725],[-37.80573,144.97724],[-37.80574,144.97723],[-37.80576,144.97723],[-37.80582,144.97722],[-37.80611,144.97717],[-37.80616,144.97716],[-37.80681,144.97704],[-37.80746,144.97692],[-37.80763,144.97689],[-37.8077,144.97688],[-37.80797,144.97684],[-37.80801,144.97683],[-37.80808,144.97682],[-37.8081,144.97682],[-37.80815,144.9768],[-37.80818,144.9768],[-37.80819,144.97679],[-37.80821,144.97678],[-37.80822,144.97677],[-37.80824,144.97675],[-37.80826,144.97673],[-37.80827,144.9767],[-37.80828,144.97667],[-37.80829,144.97664],[-37.80829,144.97662],[-37.80829,144.97659],[-37.80829,144.97654],[-37.80826,144.97627],[-37.80825,144.9762],[-37.80825,144.97619],[-37.80825,144.97618],[-37.80825,144.97614],[-37.80825,144.97611],[-37.80825,144.97608],[-37.80825,144.97605],[-37.80826,144.97602],[-37.80828,144.97599],[-37.80829,144.97597],[-37.80831,144.97595],[-37.80832,144.97594],[-37.80834,144.97592],[-37.80837,144.9759],[-37.80841,144.97588],[-37.80844,144.97587],[-37.80847,144.97586],[-37.80849,144.97585],[-37.80854,144.97584],[-37.80857,144.97583],[-37.80937,144.9757],[-37.80941,144.97569],[-37.80948,144.97568],[-37.80959,144.97567],[-37.80967,144.97565],[-37.81041,144.97553],[-37.81048,144.97551],[-37.81051,144.97549],[-37.81053,144.97549],[-37.8106,144.97545],[-37.81074,144.97537],[-37.81099,144.97522],[-37.81142,144.97496],[-37.81167,144.97481],[-37.81179,144.97474],[-37.81213,144.97454],[-37.81214,144.97453],[-37.81244,144.97435],[-37.81245,144.97434],[-37.81251,144.97431],[-37.81255,144.97429],[-37.81297,144.97403],[-37.81302,144.974],[-37.81306,144.97398],[-37.81311,144.97395],[-37.81317,144.97391],[-37.81319,144.9739],[-37.8132,144.97389],[-37.81325,144.97386],[-37.8133,144.97384],[-37.81331,144.97382],[-37.81333,144.97381],[-37.81334,144.9738],[-37.81335,144.97379],[-37.81336,144.97378],[-37.81337,144.97376],[-37.81338,144.97374],[-37.81339,144.97373],[-37.8134,144.97371],[-37.8134,144.9737],[-37.81341,144.97368],[-37.81342,144.97365],[-37.81354,144.97322],[-37.81356,144.97316],[-37.81392,144.97192],[-37.81401,144.97163],[-37.81403,144.97156],[-37.81407,144.97142],[-37.8141,144.97134],[-37.81425,144.97082],[-37.81435,144.97049],[-37.81437,144.97039],[-37.81462,144.96956],[-37.81473,144.96916],[-37.81476,144.96908],[-37.8148,144.96894],[-37.81482,144.96887],[-37.81544,144.96671],[-37.81545,144.96668],[-37.81548,144.96659],[-37.81548,144.96656],[-37.81549,144.96655],[-37.81549,144.96653],[-37.8155,144.96651]],"109":[[-37.83997,144.93339],[-37.83993,144.93342],[-37.83982,144.93352],[-37.83964,144.93369],[-37.8394,144.93391],[-37.83915,144.93416],[-37.83906,144.93425],[-37.83895,144.93438],[-37.83891,144.93443],[-37.83867,144.93472],[-37.83845,144.93501],[-37.8383,144.93523],[-37.83823,144.93533],[-37.83803,144.93565],[-37.83783,144.93597],[-37.83772,144.93615],[-37.83767,144.93624],[-37.8376,144.93636],[-37.83707,144.93723],[-37.83703,144.9373],[-37.83484,144.94088],[-37.8348,144.94095],[-37.83475,144.94103],[-37.83323,144.94352],[-37.8332,144.94356],[-37.8332,144.94358],[-37.83311,144.94371],[-37.8322,144.9452],[-37.83216,144.94526],[-37.8321,144.94536],[-37.83208,144.94539],[-37.83206,144.94543],[-37.832,144.94553],[-37.83187,144.94575],[-37.83176,144.94594],[-37.83163,144.94618],[-37.83147,144.94645],[-37.83132,144.94674],[-37.83117,144.94701],[-37.83074,144.9477],[-37.83073,144.94773],[-37.83025,144.94852],[-37.83023,144.94855],[-37.83021,144.94858],[-37.83015,144.94869],[-37.83009,144.94879],[-37.83005,144.94885],[-37.82992,144.94904],[-37.82989,144.9491],[-37.82985,144.94916],[-37.82979,144.94927],[-37.82973,144.94936],[-37.82971,144.94939],[-37.8297,144.94941],[-37.82969,144.94943],[-37.82968,144.94944],[-37.8296,144.94959],[-37.82954,144.94968],[-37.82938,144.94996],[-37.82922,144.95028],[-37.8288,144.95118],[-37.82838,144.95207],[-37.82801,144.95287],[-37.82799,144.95291],[-37.8279,144.95309],[-37.82781,144.95329],[-37.82766,144.95362],[-37.82748,144.95398],[-37.82728,144.95443],[-37.82712,144.95471],[-37.82703,144.95487],[-37.82696,144.955],[-37.82683,144.9552],[-37.82671,144.95537],[-37.82664,144.95546],[-37.82643,144.95572],[-37.82634,144.95583],[-37.82616,144.95604],[-37.82609,144.95613],[-37.82604,144.95619],[-37.8259,144.95636],[-37.82569,144.9566],[-37.82566,144.95665],[-37.82558,144.95674],[-37.82552,144.95681],[-37.8255,144.95684],[-37.82548,144.95686],[-37.82545,144.95688],[-37.82542,144.9569],[-37.82539,144.95691],[-37.82538,144.95692],[-37.82536,144.95692],[-37.82535,144.95693],[-37.82531,144.95693],[-37.82527,144.95693],[-37.82526,144.95693],[-37.82523,144.95693],[-37.82521,144.95692],[-37.82519,144.95691],[-37.82514,144.9569],[-37.82511,144.95689],[-37.82507,144.95687],[-37.82481,144.95676],[-37.8246,144.95666],[-37.82453,144.95664],[-37.82446,144.95661],[-37.82442,144.9566],[-37.82437,144.95658],[-37.82429,144.95654],[-37.82386,144.95634],[-37.82373,144.95628],[-37.82343,144.95615],[-37.82321,144.95604],[-37.82299,144.95594],[-37.82294,144.95592],[-37.8229,144.9559],[-37.82286,144.95588],[-37.82281,144.95586],[-37.82258,144.95575],[-37.82246,144.9557],[-37.82241,144.95568],[-37.82236,144.95565],[-37.82229,144.95561],[-37.82221,144.95556],[-37.82216,144.95553],[-37.8221,144.9555],[-37.82202,144.95546],[-37.82187,144.95539],[-37.82156,144.95524],[-37.82146,144.95519],[-37.82135,144.95514],[-37.82118,144.95507],[-37.82111,144.95504],[-37.82109,144.95503],[-37.82102,144.955],[-37.82099,144.95499],[-37.82089,144.95495],[-37.82087,144.95494],[-37.82008,144.9546],[-37.81957,144.95438],[-37.81955,144.95437],[-37.81949,144.95434],[-37.81943,144.95431],[-37.81938,144.95429],[-37.81927,144.95424],[-37.81926,144.95424],[-37.81924,144.95423],[-37.81921,144.95422],[-37.81919,144.95421],[-37.81917,144.95421],[-37.81916,144.95421],[-37.81915,144.95421],[-37.81912,144.95421],[-37.81912,144.95422],[-37.81909,144.95422],[-37.81907,144.95424],[-37.81905,144.95425],[-37.81904,144.95426],[-37.81903,144.95428],[-37.81901,144.95429],[-37.819,144.95432],[-37.81897,144.95441],[-37.81884,144.95489],[-37.81873,144.95526],[-37.81871,144.95534],[-37.81867,144.95544],[-37.81859,144.95574],[-37.81852,144.956],[-37.81848,144.95611],[-37.81848,144.95612],[-37.81839,144.95643],[-37.81838,144.95648],[-37.81836,144.95654],[-37.81832,144.95669],[-37.81829,144.95677],[-37.81767,144.95892],[-37.81766,144.95896],[-37.81764,144.95902],[-37.81762,144.95908],[-37.81761,144.95912],[-37.81759,144.95918],[-37.81757,144.95926],[-37.81739,144.95987],[-37.81734,144.96004],[-37.81729,144.96022],[-37.81694,144.96142],[-37.81694,144.96143],[-37.81691,144.96152],[-37.81689,144.96166],[-37.81687,144.96173],[-37.81647,144.96308],[-37.81639,144.96336],[-37.81627,144.96376],[-37.81624,144.96386],[-37.81622,144.96393],[-37.8162,144.96399],[-37.81619,144.96403],[-37.81618,144.96406],[-37.81616,144.96413],[-37.81614,144.96418],[-37.81587,144.96511],[-37.81585,144.96518],[-37.81568,144.96578],[-37.81567,144.96579],[-37.81553,144.96627],[-37.81551,144.96636],[-37.8155,144.96639],[-37.81547,144.9665]]};
+const gm=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+const pop=p=>`<b>${p.e} ${p.n}</b><br>🕒 ${p.when}${p.go?"<br>"+p.go:""}<br><span style="color:#5d6b6a">${p.note}</span><br><a href="${gm(p.q)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>${p.url?`<br><a href="${p.url}" target="_blank" rel="noopener">${p.urlN} ↗</a>`:""}`;
+const B=L.latLngBounds([-37.92,144.78],[-37.60,145.40]);
+const map=L.map('map',{scrollWheelZoom:false,minZoom:9,maxZoom:18,maxBounds:B.pad(0.05),zoomSnap:0.25});
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',{minZoom:9,maxZoom:18,attribution:'Tiles © Esri · © OpenStreetMap',errorTileUrl:'data:image/gif;base64,R0lGODlhAQABAAAAACw='}).addTo(map);
+// Tram lines with time tags
+const tag=(ll,txt,c,cls="tr")=>L.marker(ll,{interactive:false,icon:L.divIcon({className:'',html:`<div class="tag ${cls}" style="--c:${c}">${txt}</div>`,iconSize:null,iconAnchor:[40,10]})}).addTo(map);
+const mid=(a,f)=>a[Math.floor(a.length*f)];
+L.polyline(T["11"],{color:'#fff',weight:9,opacity:.9}).addTo(map);L.polyline(T["11"],{color:'#00a19a',weight:5}).addTo(map);
+L.polyline(T["109"],{color:'#fff',weight:9,opacity:.9}).addTo(map);L.polyline(T["109"],{color:'#e0367a',weight:5}).addTo(map);
+tag(mid(T["11"],.45),"🚋 11 · about 25 min","#00a19a");
+tag(mid(T["109"],.35),"🚋 109 · about 15 min","#e0367a");
+// Drives from Kilsyth
+const get=k=>P.find(p=>p.k===k).ll;
+const drive=(a,b,txt)=>{L.polyline([get(a),get(b)],{color:'#5f6f74',weight:3,dashArray:'7 7'}).addTo(map);
+ const m=[(get(a)[0]+get(b)[0])/2,(get(a)[1]+get(b)[1])/2];tag(m,"🚗 "+txt,"#5f6f74","drive")};
+drive("kil","dand","20 min");drive("kil","par","10 min");drive("ncote","par","45 min");drive("air","ncote","30 min");
+// Pins
+const icon=p=>L.divIcon({className:'',html:`<div class="pin" style="--c:${A[p.a].c}"><span>${p.e}</span><i class="nm">${p.n}</i></div>`,iconSize:null,iconAnchor:[14,14],popupAnchor:[0,-14]});
+const M={};P.forEach(p=>{M[p.k]=L.marker(p.ll,{icon:icon(p),riseOnHover:true}).addTo(map).bindPopup(pop(p),{maxWidth:280});M[p.k].on('click',()=>hl(p.k))});
+const V={all:L.latLngBounds(P.map(p=>p.ll)),
+ city:L.latLngBounds([[-37.760,144.925],[-37.845,145.005]]),
+ east:L.latLngBounds([get("kil"),get("par"),get("dand")]).pad(0.35)};
+map.on('zoomend',()=>map.getContainer().classList.toggle('far',map.getZoom()<11.5));
+function view(v){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));map.fitBounds(V[v],{paddingTopLeft:[62,34],paddingBottomRight:[48,30]})}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>view(t.dataset.v));
+view('all');
+// Cards
+let h="";for(const a in A){const ps=P.filter(p=>p.a===a&&!p.noCard);h+=`<h2>${A[a].n}</h2><div class="grid">`;
+ for(const p of ps)h+=`<div class="card" tabindex="0" id="c-${p.k}" style="--c:${A[a].c}" data-k="${p.k}"><div class="name">${p.e} ${p.n}</div><div class="when">${p.when}</div>
+ ${p.go?`<div class="meta">${p.go}</div>`:""}<div class="meta">${p.note}</div><a class="btn" href="${gm(p.q)}" target="_blank" rel="noopener">Open in Google Maps ↗</a>${p.url?` <a class="btn" href="${p.url}" target="_blank" rel="noopener">${p.urlN} ↗</a>`:""}</div>`;
+ h+=`</div>`}
+document.getElementById('cards').innerHTML=h;
+document.querySelectorAll('.card').forEach(c=>{const f=e=>{if(e.target.closest('a'))return;go(c.dataset.k)};c.onclick=f;c.onkeydown=e=>{if(e.key==='Enter')f(e)}});
+function hl(k){document.querySelectorAll('.card').forEach(c=>c.classList.toggle('on',c.id==='c-'+k))}
+function go(k){const p=P.find(x=>x.k===k);hl(k);document.getElementById('map').scrollIntoView({behavior:'smooth',block:'center'});map.setView(p.ll,p.a==='see'&&k==='air'?12:14);setTimeout(()=>M[k].openPopup(),350)}
+</script>
+
+</body></html>
