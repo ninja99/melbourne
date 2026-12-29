@@ -687,7 +687,7 @@ h2{font-family:var(--display);font-weight:600;font-size:20px;margin:20px 0 8px}
 .legend b{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:4px}
 .pin{display:flex;align-items:center;gap:3px;background:var(--paper);border:3px solid var(--c);border-radius:16px;padding:1px 8px 1px 3px;box-shadow:0 1px 4px rgba(0,0,0,.35);font-family:var(--display);font-weight:600;font-size:13px;white-space:nowrap;color:var(--ink);width:max-content}
 .pin span{font-size:17px;line-height:1.2} .pin i{font-style:normal}
-.far .pin .nm,.far .tag.tr{display:none} .far .pin{padding:1px 3px;gap:0}
+.far .pin .nm,.far .tag.tr{display:none} .notnear .pin.nearonly{display:none} .far .pin{padding:1px 3px;gap:0}
 .tag{font-family:var(--display);font-weight:700;font-size:12px;color:#fff;background:var(--c);border:2px solid #fff;border-radius:12px;padding:1px 8px;white-space:nowrap;box-shadow:0 1px 3px rgba(0,0,0,.3);width:max-content}
 .tag.drive{background:#fff;color:var(--ink);border:2px dashed var(--drive)}
 .leaflet-popup-content{font-family:var(--body);font-size:14px;line-height:1.4;color:var(--ink);margin:12px 14px}
@@ -728,6 +728,7 @@ const P=[
  {k:"port",a:"home",e:"🏡",n:"Port Melbourne",ll:[-37.8373358, 144.9291952],addr:"79 Beacon Vista, Port Melbourne VIC 3207",when:"2 to 11 Jan",go:"🚋 Tram 109 to the city, about 15 min (stop about 9 min walk)",note:"🏖️ About 10 min walk to the beach (Beacon Cove, by Station Pier). Bay St shops and cafes are close by.",q:"79 Beacon Vista, Port Melbourne VIC 3207"},
  {k:"kil",a:"home",url:"https://ronsbnb.com/",urlN:"Ron's BnB website",e:"🏡",n:"Kilsyth",ll:[-37.7957453, 145.3061122],addr:"2 Alamein Ave, Kilsyth VIC 3137",when:"About 12 Jan to 15 Feb (planned)",go:"🚗 Dandenong Ranges about 20 min drive",note:"James' parents are 10 min away.",q:"2 Alamein Ave, Kilsyth VIC 3137"},
  {k:"high",a:"eat",e:"🍝",n:"High St, Northcote",ll:[-37.7700,144.9988],when:"Any night",go:"🚶 About 15 min walk from the Northcote house",note:"Cafes, bars and restaurants all along the street.",q:"High Street Northcote VIC"},
+ {k:"iga",a:"eat",near:true,e:"🛒",n:"IGA",ll:[-37.765256,144.991721],when:"Closest supermarket to Northcote",go:"🚶 About 6 min walk from the Northcote house",note:"231 St Georges Rd, Northcote.",q:"IGA 231 St Georges Road Northcote VIC"},
  {k:"bay",a:"eat",e:"🛍️",n:"Bay St, Port Melbourne",ll:[-37.8392,144.9428],when:"Any day",go:"🚶 A short walk from Port Melbourne",note:"Shops, cafes and pubs, down to the beach.",q:"Bay Street Port Melbourne VIC"},
  {k:"city",a:"see",e:"🏙️",n:"City centre",ll:[-37.8183,144.9671],when:"Any day",go:"🚋 Tram 11 or 109",note:"Flinders St Station, laneways and the river. Trams are free in the city centre.",q:"Flinders Street Station Melbourne"},
  {k:"rbg",a:"see",e:"🌿",n:"Royal Botanic Gardens",ll:[-37.8300,144.9790],when:"Moonlight Cinema, summer nights",go:"🚶 About 15 min walk from Flinders St Station",note:"Big, free gardens. Moonlight Cinema (outdoor movies on the lawn) runs here 2 Dec to 11 Apr. Enter at the Domain Rd Gate, Birdwood Ave.",q:"Moonlight Cinema Royal Botanic Gardens Melbourne"},
@@ -754,15 +755,17 @@ const drive=(a,b,txt)=>{L.polyline([get(a),get(b)],{color:'#5f6f74',weight:3,das
  const m=[(get(a)[0]+get(b)[0])/2,(get(a)[1]+get(b)[1])/2];tag(m,"🚗 "+txt,"#5f6f74","drive")};
 drive("kil","dand","20 min");drive("kil","par","10 min");drive("ncote","par","50 min");drive("air","ncote","35 min");
 // Pins
-const icon=p=>L.divIcon({className:'',html:`<div class="pin" style="--c:${A[p.a].c}"><span>${p.e}</span><i class="nm">${p.n}</i></div>`,iconSize:null,iconAnchor:[14,14],popupAnchor:[0,-14]});
+const icon=p=>L.divIcon({className:'',html:`<div class="pin${p.near?" nearonly":""}" style="--c:${A[p.a].c}"><span>${p.e}</span><i class="nm">${p.n}</i></div>`,iconSize:null,iconAnchor:[14,14],popupAnchor:[0,-14]});
 const M={};P.forEach(p=>{M[p.k]=L.marker(p.ll,{icon:icon(p),riseOnHover:true}).addTo(map).bindPopup(pop(p),{maxWidth:280});M[p.k].on('click',()=>hl(p.k))});
 const V={all:L.latLngBounds(P.map(p=>p.ll)),
  city:L.latLngBounds([[-37.760,144.925],[-37.845,145.005]]),
  east:L.latLngBounds([get("kil"),get("par"),get("dand")]).pad(0.35)};
 map.on('zoomend',()=>map.getContainer().classList.toggle('far',map.getZoom()<11.5));
+// IGA pin shows only when zoomed in, so the Northcote pins don't pile up
+const near=()=>map.getContainer().classList.toggle('notnear',map.getZoom()<13.5);map.on('zoomend',near);
 function view(v){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===v));map.fitBounds(V[v],{paddingTopLeft:[62,34],paddingBottomRight:[48,30]})}
 document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>view(t.dataset.v));
-view('all');
+view('all');near();
 // Cards
 let h="";for(const a in A){const ps=P.filter(p=>p.a===a&&!p.noCard);h+=`<h2>${A[a].n}</h2><div class="grid">`;
  for(const p of ps)h+=`<div class="card" tabindex="0" id="c-${p.k}" style="--c:${A[a].c}" data-k="${p.k}"><div class="name">${p.e} ${p.n}</div>${p.addr?`<div class="meta">📍 ${p.addr}</div>`:""}<div class="when">${p.when}</div>
